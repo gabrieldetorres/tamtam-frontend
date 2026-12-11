@@ -1,25 +1,685 @@
-:root{--ink:#241b33;--bg:#f4f2f8;--c:#fff;--a:#5b3f94;--ok:#4f8a4b;--mut:#7a7390;--ln:#ddd8e8}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
-main{padding:14px 14px 90px;max-width:640px;margin:auto}h1,h2,h3{margin:.6em 0 .3em}h3{font-size:1rem;color:var(--mut)}
-input,button,select{font:inherit;padding:11px;border-radius:10px;border:1px solid var(--ln);background:var(--c);color:var(--ink);width:100%;margin:3px 0}
-button{background:var(--a);color:#fff;border:0;font-weight:600;width:auto;cursor:pointer}button.sec{background:var(--c);color:var(--a);border:1px solid var(--a)}button:disabled{opacity:.4}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ok)}
-p{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0;padding:9px 0;border-bottom:1px solid var(--ln)}p span{display:flex;gap:4px;align-items:center;white-space:nowrap}p button{padding:6px 10px;font-size:.85rem}
-.pg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.pg button{background:var(--c);color:var(--ink);border:1px solid var(--ln);text-align:left;width:100%;padding:12px}.pg button:active{border-color:var(--a)}.pg small{display:block;color:var(--a);font-weight:500}
-.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g div{background:var(--c);border-radius:12px;padding:10px;font-size:.8rem;color:var(--mut)}.g b{display:block;font-size:1.2rem;color:var(--ink)}
-.row{display:flex;gap:8px}.row button{flex:1}.box{max-width:340px;margin:12vh auto;padding:20px}.box a{color:var(--a);cursor:pointer}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;overflow-x:auto;background:var(--c);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}nav button{background:none;color:var(--mut);border-radius:0;flex:1;min-width:58px;padding:8px 4px;margin:0;font-size:1.1rem}nav button.on{color:var(--a)}nav small{display:block;font-size:.65rem}
-pre{background:var(--c);padding:12px;border-radius:10px;overflow:auto;font-size:.8rem}.pick{background:var(--c);padding:10px;cursor:pointer}
+/* =============================================
+   TamTam POS — Premium Minimalist  "Studio"
+   Inspired by: clean architecture studio UI
+   Warm greige bg · white cards · near-black pills
+   ============================================= */
 
-.ov{position:fixed;inset:0;background:rgba(36,27,51,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
-.md{background:var(--c);border-radius:14px;padding:18px;width:100%;max-width:340px}
-.md h3{color:var(--ink);margin-top:0}
-.md label{display:block;font-size:.8rem;color:var(--mut);margin-top:6px}
+/* ── Google Font import – elegant grotesque ─── */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800&display=swap');
 
-/* additions for the API version */
-[hidden]{display:none!important}
-#envbar{position:sticky;top:0;z-index:20;background:#b45309;color:#fff;text-align:center;font-size:.75rem;padding:3px 8px}
-#busy{position:fixed;left:8px;right:8px;top:8px;z-index:30;background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;font-size:.85rem;text-align:center}
-.hint{display:block;color:var(--mut);font-size:.8rem;min-height:1.2em}
+/* ── Design tokens ─────────────────────────── */
+:root {
+  /* Palette */
+  --cream:   #F5F2ED;   /* warm greige — page background    */
+  --white:   #FFFFFF;   /* pure white  — cards & surfaces   */
+  --off-wh:  #FAF9F6;   /* very warm white — alt surfaces   */
+  --sand:    #E8E0D5;   /* sand        — borders, dividers  */
+  --stone:   #5A504A;   /* dark warm grey — muted text, hints (was #C4B9AB, too light) */
+  --bark:    #6B5344;   /* deep warm brown — accent, prices (darkened for contrast)    */
+  --charcoal:#1E1A17;   /* near-black  — headings, pills    */
+  --ink:     #111009;   /* true near-black — primary text   */
 
-.md{max-height:90vh;overflow:auto}
+  /* Semantic */
+  --bg:         var(--cream);
+  --surface:    var(--white);
+  --surface-alt:var(--off-wh);
+  --border:     var(--sand);
+  --border-hi:  var(--stone);
+  --muted:      var(--stone);
+
+  /* Accent (warm brown — prices, active, focus) */
+  --accent:     var(--bark);
+  --accent-bg:  #F0EAE3;
+
+  /* Primary button: near-black pill */
+  --btn-bg:     var(--charcoal);
+  --btn-fg:     #FFFFFF;
+  --btn-hover:  var(--ink);
+
+  /* Secondary button: white pill with charcoal border */
+  --btn-sec-bg:     var(--white);
+  --btn-sec-fg:     var(--charcoal);
+  --btn-sec-border: var(--charcoal);
+
+  /* Semantic states */
+  --ok:   #4A8C5C;
+  --warn: #B06A1A;
+  --err:  #A03030;
+
+  /* Shape — large radii like the reference */
+  --r:   14px;    /* inputs, small cards     */
+  --r2:  20px;    /* cards, modals           */
+  --r3:  999px;   /* pill buttons, nav pills */
+
+  /* Spacing */
+  --gap: 12px;
+
+  /* Shadows — very soft, warm-tinted */
+  --shadow-xs: 0 1px 3px  rgba(17,16,9,.07);
+  --shadow-sm: 0 2px 8px  rgba(17,16,9,.09);
+  --shadow-md: 0 6px 24px rgba(17,16,9,.11);
+  --shadow-lg: 0 12px 48px rgba(17,16,9,.15);
+}
+
+/* ── Reset & base ───────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; color-scheme: light; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Layout ─────────────────────────────────── */
+main {
+  padding: 24px 18px 24px calc(72px + 18px); /* left space for sidebar nav */
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+/* ── Typography ─────────────────────────────── */
+h1 {
+  margin: 0 0 20px;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+h2 {
+  margin: 28px 0 12px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -.015em;
+  color: var(--charcoal);
+}
+h3 {
+  margin: 22px 0 8px;
+  font-size: .7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: var(--stone);
+}
+
+/* ── Form controls ──────────────────────────── */
+input, select {
+  font: inherit;
+  width: 100%;
+  padding: 14px 18px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  margin: 4px 0 12px;
+  transition: border-color .2s, box-shadow .2s;
+  -webkit-appearance: none;
+  appearance: none;
+  box-shadow: var(--shadow-xs);
+  font-size: 1rem;
+}
+input::placeholder { color: var(--stone); font-weight: 400; }
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(140,123,110,.18);
+}
+
+/* ── Buttons — pill style ───────────────────── */
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: inherit;
+  font-weight: 600;
+  font-size: .95rem;
+  padding: 13px 22px;
+  border-radius: var(--r3);   /* full pill */
+  border: 2px solid transparent;    /* invisible border by default, grows on hover */
+  cursor: pointer;
+  transition: background .18s, box-shadow .18s, opacity .15s, transform .1s, border-color .15s;
+  /* Primary: near-black pill */
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  width: auto;
+  min-height: 48px;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+button:hover:not(:disabled):not(.sec) {
+  background: var(--btn-hover);
+  box-shadow: var(--shadow-sm);
+  border-color: rgba(0,0,0,.35);    /* subtle dark edge highlight */
+}
+
+/* Product grid cards must NOT inherit the dark primary hover */
+.pg button:hover:not(:disabled),
+.pg button:focus:not(:disabled) {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  box-shadow: var(--shadow-md);
+  border-color: var(--bark);
+  transform: translateY(-1px);
+}
+button:active:not(:disabled) {
+  transform: scale(.96);
+  box-shadow: none;
+}
+button:disabled {
+  opacity: .32;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Secondary — white pill, charcoal border */
+button.sec {
+  background: var(--btn-sec-bg);
+  color: var(--btn-sec-fg);
+  border: 2px solid var(--btn-sec-border);    /* 2px base, grows to 2.5px on hover */
+  box-shadow: var(--shadow-xs);
+  transition: background .18s, box-shadow .18s, border-width .15s, border-color .15s, transform .1s;
+}
+button.sec:hover:not(:disabled) {
+  background: var(--surface);         /* stay white */
+  box-shadow: var(--shadow-sm);
+  border-width: 2.5px;                /* thicker border on hover */
+  border-color: var(--ink);           /* darker near-black edge highlight */
+}
+
+/* Focus rings */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Row of buttons ─────────────────────────── */
+.row {
+  display: flex;
+  gap: var(--gap);
+  margin: 14px 0;
+}
+.row button { flex: 1; }
+
+/* ── List rows ──────────────────────────────── */
+p {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 1rem;
+}
+p span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  white-space: nowrap;
+}
+p button {
+  padding: 8px 16px;
+  font-size: .82rem;
+  min-height: 36px;
+  border-radius: var(--r3);
+}
+
+/* ── Product grid ───────────────────────────── */
+.pg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 10px 0;
+}
+.pg button {
+  /* Cards — white, large radius, soft shadow */
+  background: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r2);    /* card radius, not pill */
+  text-align: left;
+  width: 100%;
+  padding: 16px;
+  font-weight: 500;
+  font-size: .95rem;
+  line-height: 1.35;
+  min-height: 72px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color .18s, box-shadow .18s, transform .1s;
+}
+.pg button:active:not(:disabled) {
+  transform: scale(.97) translateY(0);
+  box-shadow: var(--shadow-xs);
+}
+.pg button:disabled {
+  opacity: .4;
+  box-shadow: none;
+  transform: none;
+}
+.pg small {
+  display: block;
+  font-size: .78rem;
+  color: var(--bark);        /* warm brown for price */
+  font-weight: 600;
+  margin-top: 6px;
+  letter-spacing: .01em;
+}
+.pg button:disabled small { color: var(--stone); }
+
+/* ── Stat cards ─────────────────────────────── */
+.g {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 12px 0 20px;
+}
+.g div {
+  background: var(--surface);
+  border-radius: var(--r2);
+  padding: 18px 14px 14px;
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--stone);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+}
+.g b {
+  display: block;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -.02em;
+  margin-bottom: 4px;
+  text-transform: none;
+}
+
+/* ── Auth box — floating card like the reference */
+.box {
+  max-width: 400px;
+  margin: 8vh auto 0;
+  padding: 40px 36px;
+  background: var(--surface);
+  border-radius: var(--r2);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+}
+.box h1 {
+  font-size: 1.6rem;
+  font-weight: 800;
+  text-align: center;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+
+/* Stall subtitle line under the h1 */
+.box h1::after {
+  content: '';
+  display: block;
+  width: 32px;
+  height: 2px;
+  background: var(--bark);
+  margin: 10px auto 24px;
+  border-radius: 2px;
+}
+
+.box a {
+  color: var(--bark);
+  text-decoration: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+.box a:hover { text-decoration: underline; }
+.box p {
+  border: none;
+  padding: 14px 0 0;
+  justify-content: center;
+}
+
+/* ── Vertical floating pill sidebar nav ──────── */
+nav {
+  position: fixed;
+  /* Floating pill on the left, vertically centred */
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  bottom: auto;
+  right: auto;
+
+  /* Pill container */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+
+  background: var(--white);
+  border-radius: var(--r3);       /* full pill shape */
+  padding: 10px 8px;
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border);
+  z-index: 100;
+  width: 56px;
+  overflow: visible;    /* tooltips must escape the pill container */
+}
+
+/* ── Logo/Monogram at top of sidebar ──────────── */
+.nav-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--bark) 0%, var(--charcoal) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--white);
+  letter-spacing: -0.5px;
+  margin-bottom: 8px;
+  box-shadow: var(--shadow-sm);
+  border: 2px solid var(--white);
+  flex-shrink: 0;
+}
+
+nav button {
+  background: transparent;
+  color: var(--stone);
+  border-radius: var(--r3);
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0;
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 400;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  border: none;
+  box-shadow: none;
+  flex-shrink: 0;
+  position: relative;         /* anchor for the tooltip pseudo-elements */
+  overflow: visible;          /* allow tooltip to escape the button box */
+  transition: color .18s, background .18s, transform .1s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+nav button:active { transform: scale(.88); }
+
+/* Active: dark filled circle, white icon */
+nav button.on {
+  background: var(--charcoal);
+  color: var(--white);
+  border-radius: var(--r3);
+}
+
+nav button:hover:not(.on) {
+  background: var(--sand);      /* warm sand tint — clearly visible */
+  color: var(--ink);            /* near-black icon — full contrast  */
+}
+
+/* ── Tooltip label on hover ─────────────────── */
+nav button::after {
+  content: attr(title);           /* pulls text from title="…" attribute */
+  position: absolute;
+  left: calc(100% + 14px);        /* appears to the RIGHT of the pill    */
+  top: 50%;
+  transform: translateY(-50%) scale(.92);
+  background: var(--charcoal);
+  color: var(--white);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .03em;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: var(--r3);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .15s ease, transform .15s ease;
+  z-index: 200;
+}
+
+/* Small arrow pointing left toward the pill */
+nav button::before {
+  content: '';
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  border: 5px solid transparent;
+  border-right-color: var(--charcoal);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .15s ease;
+  z-index: 199;
+}
+
+/* Exit button divider — use a box-shadow instead of ::before */
+nav button[data-click="exit"] {
+  margin-top: 8px;
+  position: relative;
+  box-shadow: 0 -1px 0 0 var(--border) inset;  /* top border divider */
+  padding-top: 4px;
+}
+
+nav button:hover::after {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}
+
+nav button:hover::before {
+  opacity: 1;
+}
+
+/* Hide the text labels — icon-only sidebar */
+nav small { display: none; }
+
+/* ══════════════════════════════════════════════
+   MOBILE: Switch to bottom horizontal nav bar
+   ══════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  /* Nav moves to bottom, horizontal layout, FLOATING PILL */
+  nav {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    top: auto;
+    transform: none;
+    flex-direction: row;
+    width: auto;
+    border-radius: var(--r3);        /* full pill shape */
+    border: 1px solid var(--border);
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    gap: 2px;
+    box-shadow: var(--shadow-md);
+    background: var(--white);        /* white pill container */
+  }
+
+  nav button {
+    width: auto;
+    height: auto;
+    min-height: 52px;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 1.2rem;
+    padding: 6px 4px;
+  }
+
+  /* Show labels on mobile */
+  nav small {
+    display: block;
+    font-size: .58rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+
+  /* Hide tooltips on mobile (labels are always visible) */
+  nav button::after,
+  nav button::before {
+    display: none;
+  }
+
+  /* Exit button: no special divider on mobile */
+  nav button[data-click="exit"] {
+    margin-top: 0;
+    box-shadow: none;
+    padding-top: 0;
+  }
+
+  /* Main content: no left padding, bottom padding for floating nav */
+  main {
+    padding: 20px 16px 90px 16px;
+  }
+
+  /* Busy toast: no left offset */
+  #busy {
+    left: 16px;
+    right: 16px;
+  }
+}
+
+/* ── Overlay & modal — same card style ─────── */
+.ov {
+  position: fixed;
+  inset: 0;
+  background: rgba(26, 22, 18, .50);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 18px;
+  z-index: 10;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: fadeIn .2s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.md {
+  background: var(--surface);
+  border-radius: var(--r2);
+  padding: 32px 28px 24px;
+  width: 100%;
+  max-width: 380px;
+  max-height: 90vh;
+  overflow: auto;
+  box-shadow: var(--shadow-lg);
+  animation: slideUp .22s cubic-bezier(.22,.68,0,1.2);
+  border: 1px solid var(--border);
+}
+@keyframes slideUp {
+  from { transform: translateY(20px) scale(.97); opacity: 0; }
+  to   { transform: translateY(0)    scale(1);   opacity: 1; }
+}
+.md h3 {
+  color: var(--ink);
+  margin: 0 0 20px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -.015em;
+  text-transform: none;
+}
+.md label {
+  display: block;
+  font-size: .72rem;
+  font-weight: 600;
+  color: var(--stone);
+  margin-top: 12px;
+  margin-bottom: 2px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+/* ── Clickable list rows ────────────────────── */
+.pick {
+  background: var(--surface);
+  padding: 15px 18px;
+  cursor: pointer;
+  border-radius: var(--r);
+  border: 1.5px solid var(--border);
+  margin: 5px 0;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+  box-shadow: var(--shadow-xs);
+  font-size: 1rem;
+}
+.pick:hover, .pick:focus {
+  background: var(--accent-bg);
+  border-color: var(--bark);
+  box-shadow: var(--shadow-sm);
+  outline: none;
+}
+
+/* ── Monospace receipt / log ────────────────── */
+pre {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 20px;
+  overflow-x: auto;
+  font-size: .8rem;
+  line-height: 1.75;
+  font-family: "SF Mono", ui-monospace, "Cascadia Code", Menlo, monospace;
+  color: var(--bark);     /* warm brown monospace — premium feel */
+}
+
+/* ── Utility ────────────────────────────────── */
+.hint {
+  display: block;
+  color: var(--stone);
+  font-size: .8rem;
+  min-height: 1.2em;
+  margin-bottom: 6px;
+  font-style: italic;
+}
+[hidden] { display: none !important; }
+
+/* ── Environment banner ─────────────────────── */
+#envbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--warn);
+  color: #fff;
+  text-align: center;
+  font-size: .72rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+/* ── Busy toast ─────────────────────────────── */
+#busy {
+  position: fixed;
+  left: 80px; right: 16px; top: 16px;  /* clear the sidebar */
+  z-index: 30;
+  background: var(--charcoal);
+  color: var(--white);
+  border-radius: var(--r3);
+  padding: 13px 20px;
+  font-size: .88rem;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+  letter-spacing: .02em;
+  max-width: 400px;
+  margin: 0 auto;
+}
