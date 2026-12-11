@@ -1025,3 +1025,75 @@ pre {
   max-width: 400px;
   margin: 0 auto;
 }
+
+
+/* ── Mobile only: Menu screen ───────────────── */
+@media (max-width: 768px) {
+  /* Recipe / Price / Delete: three equal buttons, small gap */
+  #m p > span:has(> [data-click="editRecipe"]) {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+
+  #m p > span:has(> [data-click="editRecipe"]) > button {
+    width: 100%;
+    min-height: 52px;     /* button height */
+    padding: 10px 6px;
+    font-size: 1rem;      /* text size */
+  }
+
+  /* Recipe text goes under the product name, so long recipes don't get cut off */
+  #m p:has([data-click="editRecipe"]) > span:first-child {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  #m p:has([data-click="editRecipe"]) > span:first-child span {
+    white-space: normal;
+  }
+}
+
+/* ── Mobile only: Stock screen ──────────────── */
+@media (max-width: 768px) {
+  /* Update / Remove: two equal buttons, small gap */
+  #m p > span:has(> [data-click="updateStock"]) {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+
+  /* quantity stays on its own line above the buttons */
+  #m p > span:has(> [data-click="updateStock"]) > span {
+    grid-column: 1 / -1;
+  }
+
+  #m p > span:has(> [data-click="updateStock"]) > button {
+    width: 100%;
+    min-height: 52px;     /* button height */
+    padding: 10px 6px;
+    font-size: 1rem;      /* text size */
+  }
+}
+
+/* ── Mobile only: Activity Log ──────────────── */
+@media (max-width: 768px) {
+  .log {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    overflow-wrap: anywhere;
+  }
+  .log-title { font-weight: 700; }
+  .log-label { margin-top: 6px; font-weight: 600; color: var(--muted); }
+  .log-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 4px;
+    font-size: .85rem;
+    color: var(--muted);
+  }
+}
