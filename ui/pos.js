@@ -6,41 +6,54 @@ import { M, esc, newRef } from '../business/format.js';
 import { register, go } from './router.js';
 import { addCustomerDialog } from './customers.js';
 
+
 let found = [];        
-let searchSeq = 0;     
+let searchSeq = 0;    
 let searchTimer;
-let checkoutRef = null; 
+let checkoutRef = null;
 let lastReceipt = null;
+
 
 register('pos', async () => {
     await loadProducts();
     drawPos();
 });
 
+
 /* ---------- order screen ---------- */
+
 
 function drawPos() {
     $('#m').innerHTML = `
-        <input id="cs" placeholder="Customer name (optional)" autocomplete="off"
+        <h2 style="margin-top:0">New Order</h2>
+
+
+        <label for="cs" style="display:block;font-size:.85rem;font-weight:600;color:var(--ink2);margin-bottom:2px">Customer</label>
+        <input id="cs" placeholder="Search customer name (optional)" autocomplete="off"
                value="${esc(state.customer?.name || '')}" data-input="findCustomer">
         <small id="cinfo" class="hint"></small>
         <div id="cl"></div>
 
+
+        <h3>Products</h3>
         <div class="pg" id="pg"></div>
+
 
         <h3>Order</h3>
         <div id="cart"></div>
-        <h2 id="tot"></h2>
+        <h2 id="tot" style="margin:16px 0 12px"></h2>
+
 
         <div class="row">
-            <button class="sec" data-click="voidOrder">Void order</button>
-            <button id="confirm" data-click="pay">Confirm</button>
+        <button id="confirm" data-click="pay" style="width:100%">Confirm &amp; Pay</button>
         </div>`;
+
 
     drawCustomerInfo();
     drawGrid();
     drawCart();
 }
+
 
 function drawGrid() {
     $('#pg').innerHTML = state.products.map(p => {
@@ -55,25 +68,37 @@ function drawGrid() {
     }).join('') || '<p>Add products in Menu first.</p>';
 }
 
+
 function drawCart() {
     $('#cart').innerHTML = state.cart.map((line, k) => `
         <p>
-            ${esc(line.p.name)} ${esc(line.p.size)}
-            <span>
-                <button class="sec" data-click="qty" data-k="${k}" data-d="-1">−</button>
-                ${line.q}
-                <button class="sec" data-click="qty" data-k="${k}" data-d="1">+</button>
-                ${M(lineTotal(line))}
+            <span style="flex-direction:column;align-items:flex-start;gap:0;white-space:normal">
+                <span style="font-weight:600">${esc(line.p.name)}</span>
+                <span style="font-size:.82rem;color:var(--muted)">${esc(line.p.size)}</span>
             </span>
-        </p>`).join('') || '<p>Tap a drink to start.</p>';
+            <span>
+                <button class="sec" data-click="qty" data-k="${k}" data-d="-1"
+                        style="padding:8px 14px;font-size:1.1rem;min-height:40px" aria-label="Remove one">−</button>
+                <span style="min-width:24px;text-align:center;font-weight:600">${line.q}</span>
+                <button class="sec" data-click="qty" data-k="${k}" data-d="1"
+                        style="padding:8px 14px;font-size:1.1rem;min-height:40px" aria-label="Add one">+</button>
+                <span style="min-width:52px;text-align:right;font-weight:600">${M(lineTotal(line))}</span>
+            </span>
+        </p>`).join('') ||
+        `<p style="border:none;color:var(--muted);display:block;padding:20px 0;text-align:center">
+            Tap a product above to add it to the order.
+        </p>`;
 
-    $('#tot').textContent = 'Total ' + M(cartTotal());
+
+    $('#tot').textContent = 'Total  ' + M(cartTotal());
     $('#confirm').disabled = !state.cart.length;
 }
+
 
 function drawCustomerInfo() {
     const el = $('#cinfo');
     if (!el) return;
+
 
     const c = state.customer;
     el.textContent = c
@@ -81,11 +106,13 @@ function drawCustomerInfo() {
         : 'Walk-in (no customer attached)';
 }
 
+
 onClick('add', el => {
     addToCart(el.dataset.id);
     drawGrid();
     drawCart();
 });
+
 
 onClick('qty', el => {
     changeQty(Number(el.dataset.k), Number(el.dataset.d));
@@ -93,16 +120,21 @@ onClick('qty', el => {
     drawCart();
 });
 
+
 /* ---------- customer lookup ---------- */
+
 
 onInput('findCustomer', el => {
     const q = el.value.trim();
 
-    
+
+   
     if (state.customer && state.customer.name !== q) state.customer = null;
     drawCustomerInfo();
 
+
     clearTimeout(searchTimer);
+
 
     if (!q) {
         found = [];
@@ -110,11 +142,13 @@ onInput('findCustomer', el => {
         return;
     }
 
+
     const seq = ++searchSeq;
     searchTimer = setTimeout(async () => {
         try {
             const list = await api.get('/customers', { search: q });
             if (seq !== searchSeq) return;
+
 
             found = list.slice(0, 5);
             drawCustomerList(q);
@@ -123,6 +157,7 @@ onInput('findCustomer', el => {
         }
     }, 300);
 });
+
 
 function drawCustomerList(q) {
     $('#cl').innerHTML =
@@ -133,6 +168,7 @@ function drawCustomerList(q) {
         `<p class="pick" data-click="newCustomer" data-name="${esc(q)}">+ Add "${esc(q)}" as new customer</p>`;
 }
 
+
 onClick('pickCustomer', el => {
     state.customer = found[Number(el.dataset.i)];
     $('#cs').value = state.customer.name;
@@ -140,9 +176,11 @@ onClick('pickCustomer', el => {
     drawCustomerInfo();
 });
 
+
 onClick('newCustomer', async el => {
     const customer = await addCustomerDialog(el.dataset.name);
     if (!customer) return;
+
 
     state.customer = customer;
     $('#cs').value = customer.name;
@@ -150,7 +188,9 @@ onClick('newCustomer', async el => {
     drawCustomerInfo();
 });
 
+
 /* ---------- void ---------- */
+
 
 onClick('voidOrder', async () => {
     if (!state.cart.length) {
@@ -158,7 +198,9 @@ onClick('voidOrder', async () => {
         return drawPos();
     }
 
+
     if (!(await sure('Void this order? It will be logged.'))) return;
+
 
     await api.post('/orders/void', {
         client_ref: newRef(),
@@ -166,31 +208,50 @@ onClick('voidOrder', async () => {
         items: orderLines(),
     });
 
+
     clearOrder();
     drawPos();
 });
 
+
 /* ---------- payment ---------- */
 
+
 onClick('pay', () => {
-    checkoutRef = newRef(); 
+    checkoutRef = newRef();
+
 
     $('#m').innerHTML = `
-        <h2>Total ${M(cartTotal())}</h2>
-        ${state.cart.map(line => `
-            <p>${line.q} × ${esc(line.p.name)} ${esc(line.p.size)}<span>${M(lineTotal(line))}</span></p>`).join('')}
+        <h2 style="margin-top:0">Payment</h2>
 
+
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:16px">
+            ${state.cart.map(line => `
+                <p style="padding:8px 0">
+                    <span>${line.q} × ${esc(line.p.name)} ${esc(line.p.size)}</span>
+                    <span style="font-weight:600">${M(lineTotal(line))}</span>
+                </p>`).join('')}
+            <p style="border-top:2px solid var(--border);padding-top:12px;font-size:1.1rem;font-weight:700">
+                <span>Total</span><span>${M(cartTotal())}</span>
+            </p>
+        </div>
+
+
+        <label for="cash" style="display:block;font-size:.85rem;font-weight:600;color:var(--ink2);margin-bottom:2px">Cash tendered</label>
         <input id="cash" type="number" inputmode="decimal" min="0" step="any"
-               placeholder="Cash tendered" data-input="cash">
-        <h2 id="ch">Change: —</h2>
+               placeholder="0.00" data-input="cash" style="font-size:1.3rem;font-weight:700">
+        <h2 id="ch" style="color:var(--ok);margin:8px 0 20px">Change: —</h2>
+
 
         <div class="row">
-            <button class="sec" data-click="back">Back</button>
-            <button id="pb" disabled data-click="done">Mark as paid</button>
+        <button class="sec" data-click="voidOrder">Void order</button>
+        <button id="pb" disabled data-click="done">Mark as Paid</button>
         </div>`;
 });
 
-onClick('back', drawPos);
+
+
+
 
 onInput('cash', () => {
     const t = cartTotal();
@@ -198,12 +259,15 @@ onInput('cash', () => {
     const v = Number(raw);
     const enough = raw !== '' && v >= t;
 
+
     $('#pb').disabled = !enough;
     $('#ch').textContent = enough ? 'Change: ' + M(v - t) : 'Change: —';
 });
 
+
 onClick('done', async el => {
     el.disabled = true;
+
 
     try {
         const order = await api.post('/orders', {
@@ -213,10 +277,12 @@ onClick('done', async el => {
             tendered: Number($('#cash').value),
         });
 
+
         showReceipt(order);
     } catch (err) {
         await showError(err);
         el.disabled = false;
+
 
        
         if (err.status === 422) {
@@ -226,7 +292,9 @@ onClick('done', async el => {
     }
 });
 
+
 /* ---------- receipt ---------- */
+
 
 function showReceipt(o) {
     const L = [
@@ -242,32 +310,46 @@ function showReceipt(o) {
         'Change: ' + Number(o.change_due).toFixed(2),
     ];
 
+
     lastReceipt = ['receipt-' + o.order_no + '.pdf', L];
+
 
     clearOrder();
     loadProducts().catch(() => {}); // stock changed after the sale
 
+
     $('#m').innerHTML = `
-        <h2>Paid ✓</h2>
+        <div style="text-align:center;padding:24px 0 16px">
+            <div style="font-size:2.5rem;margin-bottom:8px">✓</div>
+            <h2 style="margin:0 0 4px;color:var(--ok)">Payment received</h2>
+            <p style="border:none;display:block;color:var(--muted);padding:0">Order #${esc(String(o.order_no))}</p>
+        </div>
         <pre>${esc(L.join('\n'))}</pre>
-        <div class="row">
-            <button class="sec" data-click="pdf">Download PDF</button>
+        <div class="row" style="margin-top:16px">
+            <button class="sec" data-click="pdf">Download receipt PDF</button>
             <button data-click="newOrder">New order</button>
         </div>`;
 }
 
-onClick('newOrder', () => go('pos'));
+
+onClick('newOrder', () => {
+    go('pos');
+});
+
 
 // 80 mm wide PDF receipt
 onClick('pdf', () => {
     if (!window.jspdf) return say('PDF tool did not load. Check your internet and refresh.');
 
+
     const { jsPDF } = window.jspdf;
     const [name, L] = lastReceipt;
     const w = 80, m = 6, ln = 4.6;
 
+
     const rows = L.flatMap(l => l.match(/.{1,35}/g) || ['']);
     const h = rows.length * ln + 2 * m;
+
 
     const d = new jsPDF({ unit: 'mm', format: [w, h], orientation: h > w ? 'p' : 'l' });
     d.setFont('courier', 'normal');
