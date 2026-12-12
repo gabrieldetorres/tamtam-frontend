@@ -1097,3 +1097,48 @@ pre {
     color: var(--muted);
   }
 }
+
+
+
+
+/* =============================================
+   INPUT VALIDATION
+   ============================================= */
+
+.field-error {
+    display: block;
+    color: var(--err);
+    font-size: .78rem;
+    font-weight: 600;
+    font-style: normal;
+    line-height: 1.4;
+    margin: -6px 0 12px;
+}
+
+.field-error[hidden] {
+    display: none !important;
+}
+
+input.input-invalid,
+select.input-invalid {
+    border-color: var(--err) !important;
+    box-shadow: 0 0 0 3px rgba(160, 48, 48, .12) !important;
+}
+
+input.input-invalid:focus,
+select.input-invalid:focus {
+    border-color: var(--err) !important;
+    box-shadow: 0 0 0 3px rgba(160, 48, 48, .18) !important;
+}
+
+.md .field-error {
+    text-transform: none;
+    letter-spacing: normal;
+    font-size: .76rem;
+    margin: -6px 0 10px;
+}
+
+#cerror,
+#cashError {
+    margin: -6px 0 12px;
+}
