@@ -30,10 +30,11 @@ export async function addCustomerDialog(name = '') {
         },
         {
             label: 'Contact number (optional)',
+            placeholder: '+63',
             inputmode: 'tel',
             validate: validContactWhileTyping,
             finalValidate: validContactOnSave,
-            error: 'Numbers only. You may use + at the beginning.',
+            error: 'Numbers only.',
         },
     ], { ok: 'Save' });
 

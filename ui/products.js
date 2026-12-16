@@ -1,12 +1,12 @@
-
-
-import { $, onClick, dlg, say, sure } from './kit.js';
+import { $, onClick, onInput, dlg, say, sure } from './kit.js';
 import { api } from '../data/api.js';
 import { M, esc } from '../business/format.js';
+import { groupByCategory, removeStoredCategory } from '../business/categories.js';
 import { register } from './router.js';
 
 let products = [];
 let ingredients = [];
+let editingRecipeProduct = null;
 
 register('products', load);
 
@@ -42,6 +42,7 @@ function setFieldError(input, error, message) {
 }
 
 async function load() {
+    editingRecipeProduct = null;
     [products, ingredients] = await Promise.all([
         api.get('/products'),
         api.get('/ingredients')
@@ -88,19 +89,42 @@ function draw() {
 
         <h3>Current menu (${products.length} item${products.length !== 1 ? 's' : ''})</h3>
 
-        ${products.map(p => `
-            <p>
-                <span style="flex-direction:column;align-items:flex-start;gap:0;white-space:normal">
-                    <span style="font-weight:600">${esc(p.name)} ${esc(p.size)}</span>
-                    <span style="font-size:.78rem;color:var(--muted)">${esc(recipeNote(p))}</span>
-                </span>
-                <span>
-                    <button class="sec" data-click="editRecipe" data-id="${esc(p.id)}">Recipe</button>
-                    <button class="sec" data-click="editProduct" data-id="${esc(p.id)}">${M(p.price)}</button>
-                    <button class="sec" data-click="deleteProduct" data-id="${esc(p.id)}" aria-label="Delete ${esc(p.name)}">Delete</button>
-                </span>
-            </p>
-        `).join('') || `
+        ${products.length ? `
+            <div class="table-card">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Size</th>
+                            <th class="num">Price</th>
+                            <th>Recipe</th>
+                            <th class="act">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${products.map(p => `
+                            <tr>
+                                <td class="cell-primary">${esc(p.name)}</td>
+                                <td>${p.size ? `<span class="size-badge">${esc(p.size)}</span>` : '<span class="cell-muted">—</span>'}</td>
+                                <td class="num cell-price">${M(p.price)}</td>
+                                <td class="cell-recipe ${p.ingredients.length ? '' : 'cell-warn'}">
+                                    ${p.ingredients.length
+                                        ? esc(p.ingredients.map(r => `${r.item.item} ×${Number(r.qty)}`).join(', '))
+                                        : '⚠ No recipe'}
+                                </td>
+                                <td class="act">
+                                    <div class="table-actions">
+                                        <button class="sec" data-click="editRecipe" data-id="${esc(p.id)}">Recipe</button>
+                                        <button class="sec" data-click="editProduct" data-id="${esc(p.id)}">Edit</button>
+                                        <button class="sec" data-click="deleteProduct" data-id="${esc(p.id)}" aria-label="Delete ${esc(p.name)}">Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        ` : `
             <p style="border:none;display:block;padding:20px 0;text-align:center;color:var(--muted)">
                 No products yet — add one above.
             </p>
@@ -188,7 +212,8 @@ onClick('addProduct', async () => {
 
     await load();
 
-    await openRecipe(find(created.id));
+    const fresh = find(created.id);
+    if (fresh) openRecipe(fresh);
 });
 
 onClick('editProduct', async el => {
@@ -226,54 +251,185 @@ onClick('editProduct', async el => {
     await load();
 });
 
-async function openRecipe(p) {
-    if (!ingredients.length) {
+function updateCategoryDots() {
+    document.querySelectorAll('.recipe-card').forEach(card => {
+        const dot = card.querySelector('.recipe-dot');
+        if (!dot) return;
+
+        const hasQty = [...card.querySelectorAll('.recipe-qty')].some(input => {
+            const raw = input.value.trim();
+            return raw !== '' && Number(raw) > 0;
+        });
+
+        dot.classList.toggle('filled', hasQty);
+    });
+}
+
+function drawRecipeView(p, draftValues = null) {
+    editingRecipeProduct = p;
+
+    const saved = new Map(p.ingredients.map(r => [r.item_id, String(Number(r.qty))]));
+    const values = draftValues || saved;
+    const groups = groupByCategory(ingredients);
+
+    $('#m').innerHTML = `
+        <div class="recipe-header">
+            <h1 style="margin:0">Add recipe</h1>
+            <small class="hint" style="margin:4px 0 0">${esc(p.name)}${p.size ? ' ' + esc(p.size) : ''}</small>
+        </div>
+
+        <div class="recipe-grid">
+            ${groups.map(g => {
+                const active = g.items.some(i => {
+                    const v = values.get(i.id);
+                    return v !== undefined && v !== '' && Number(v) > 0;
+                });
+
+                return `
+                    <section class="recipe-card" data-category="${esc(g.name)}">
+                        <div class="recipe-card-head">
+                            <span class="recipe-dot ${active ? 'filled' : ''}" aria-hidden="true"></span>
+                            <h4>${esc(g.name)}</h4>
+                            <button type="button"
+                                    class="recipe-close"
+                                    data-click="closeRecipeCard"
+                                    data-category="${esc(g.name)}"
+                                    data-empty="${g.items.length === 0 && !g.uncategorized ? '1' : '0'}"
+                                    aria-label="${g.items.length === 0 ? 'Remove ' + esc(g.name) : 'Clear ' + esc(g.name)}"
+                                    title="${g.items.length === 0 ? 'Remove empty category' : 'Clear amounts in ' + esc(g.name)}">×</button>
+                        </div>
+
+                        <div class="recipe-card-body">
+                            ${g.items.length ? g.items.map(i => `
+                                <label class="recipe-field">
+                                    <span>${esc(i.item)} used per serving${i.unit ? ` (${esc(i.unit)})` : ''}</span>
+                                    <input
+                                        class="recipe-qty"
+                                        type="number"
+                                        step="any"
+                                        min="0"
+                                        inputmode="decimal"
+                                        data-input="recipeQty"
+                                        data-item-id="${esc(i.id)}"
+                                        data-item-name="${esc(i.item)}"
+                                        value="${esc(values.get(i.id) ?? '')}"
+                                    >
+                                </label>
+                            `).join('') : `
+                                <div class="recipe-empty">No recipe yet</div>
+                            `}
+                        </div>
+
+                        ${g.items.length ? `
+                            <div class="recipe-card-actions">
+                                <button type="button" class="sec" data-click="saveRecipe">Save</button>
+                                <button type="button" data-click="cancelRecipeCard" data-category="${esc(g.name)}">Cancel</button>
+                            </div>
+                        ` : ''}
+                    </section>
+                `;
+            }).join('')}
+        </div>
+
+        <div class="recipe-footer">
+            <button type="button" class="sec" data-click="backToMenu">Back</button>
+        </div>
+    `;
+}
+
+function collectDraftValues() {
+    const map = new Map();
+    document.querySelectorAll('.recipe-qty').forEach(input => {
+        map.set(input.dataset.itemId, input.value);
+    });
+    return map;
+}
+
+function openRecipe(p) {
+    const groups = groupByCategory(ingredients);
+    if (!ingredients.length && !groups.length) {
         return say('Add ingredients in Stock first, then set this product’s recipe.');
     }
 
-    const current = new Map(
-        p.ingredients.map(r => [r.item_id, Number(r.qty)])
-    );
+    drawRecipeView(p);
+}
 
-    const v = await dlg(
-        `Recipe: ${p.name} ${p.size}`.trim(),
-        ingredients.map(i => ({
-            label: `${i.item} used per serving (${i.unit || 'units'})`,
-            type: 'number',
-            value: current.get(i.id) ?? '',
-        })),
-        { ok: 'Save' }
-    );
+onInput('recipeQty', () => {
+    updateCategoryDots();
+});
 
-    if (!v) return;
+onClick('saveRecipe', async () => {
+    if (!editingRecipeProduct) return;
 
     const lines = [];
+    const inputs = [...document.querySelectorAll('.recipe-qty')];
 
-    for (const [k, i] of ingredients.entries()) {
-        const raw = v[k].trim();
-
+    for (const input of inputs) {
+        const raw = input.value.trim();
         if (raw === '') continue;
 
         const qty = Number(raw);
-
-        if (!(qty >= 0)) {
-            return say(`Enter a valid amount for ${i.item}.`);
+        if (!Number.isFinite(qty) || qty < 0) {
+            input.focus();
+            return say(`Enter a valid amount for ${input.dataset.itemName}.`);
         }
 
         if (qty > 0) {
             lines.push({
-                item_id: i.id,
-                qty
+                item_id: input.dataset.itemId,
+                qty,
             });
         }
     }
 
-    await api.put(`/products/${p.id}`, {
-        ingredients: lines
+    await api.put(`/products/${editingRecipeProduct.id}`, {
+        ingredients: lines,
     });
 
     await load();
-}
+});
+
+onClick('cancelRecipeCard', el => {
+    if (!editingRecipeProduct) return;
+
+    const saved = new Map(editingRecipeProduct.ingredients.map(r => [r.item_id, String(Number(r.qty))]));
+    const card = el.closest('.recipe-card');
+    if (!card) return;
+
+    card.querySelectorAll('.recipe-qty').forEach(input => {
+        input.value = saved.get(input.dataset.itemId) ?? '';
+    });
+
+    updateCategoryDots();
+});
+
+onClick('closeRecipeCard', async el => {
+    if (!editingRecipeProduct) return;
+
+    const category = el.dataset.category || '';
+    const isEmpty = el.dataset.empty === '1';
+
+    if (isEmpty) {
+        if (!(await sure(`Remove empty category "${category}"?`))) return;
+        const draft = collectDraftValues();
+        removeStoredCategory(category);
+        drawRecipeView(editingRecipeProduct, draft);
+        return;
+    }
+
+    const card = el.closest('.recipe-card');
+    if (!card) return;
+
+    card.querySelectorAll('.recipe-qty').forEach(input => {
+        input.value = '';
+    });
+    updateCategoryDots();
+});
+
+onClick('backToMenu', () => {
+    editingRecipeProduct = null;
+    draw();
+});
 
 onClick('editRecipe', el => openRecipe(find(el.dataset.id)));
 

@@ -64,7 +64,7 @@ const desktopEntry = l => `
 
 
 register('audit', async () => {
-    const rows = await api.get('/audit-log');
+    const rows = await api.get('/audit-log', { limit: 30 });
     const isMobile = window.matchMedia('(max-width: 768px)').matches;
 
     $('#m').innerHTML = `
