@@ -7,7 +7,7 @@ export const $ = s => document.querySelector(s);
 
 hooks.slow = () => {
     const b = $('#busy');
-    b.textContent = 'Please wait';
+    b.textContent = 'Loading';
     b.hidden = false;
 };
 
