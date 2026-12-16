@@ -2,6 +2,9 @@ import { getToken, signOut } from './auth.js';
 
 export const hooks = { slow() {}, done() {} };
 
+let inFlight = 0;
+let slowTimer = null;
+
 export class ApiError extends Error {
     constructor(message, status = 0, errors = null) {
         super(message);
@@ -49,13 +52,23 @@ async function send(method, path, { query, body } = {}) {
         init.body = JSON.stringify(body);
     }
 
-    const slow = setTimeout(() => hooks.slow(), 3000);
+    inFlight++;
+    if (inFlight === 1) {
+        slowTimer = setTimeout(() => {
+            if (inFlight > 0) hooks.slow();
+        }, 150);
+    }
+
     let res;
     try {
         res = await fetchWithRetry(makeUrl(path, query), init, method === 'GET');
     } finally {
-        clearTimeout(slow);
-        hooks.done();
+        inFlight = Math.max(0, inFlight - 1);
+        if (inFlight === 0) {
+            clearTimeout(slowTimer);
+            slowTimer = null;
+            hooks.done();
+        }
     }
 
     if (res.status === 401) {

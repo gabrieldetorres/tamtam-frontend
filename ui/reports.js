@@ -11,7 +11,7 @@ function summaryHtml(s) {
     return `
         <div class="g">
             <div><b>${M(s.sales)}</b>Sales</div>
-            <div><b>${s.orders}</b>Orders</div>
+            <div><b>${s.orders}</b>Transactions</div>
             <div><b>${M(s.avg_order)}</b>Avg order</div>
         </div>
         ${s.voided ? `<h3>Voided carts: ${s.voided}</h3>` : ''}
@@ -23,7 +23,7 @@ function summaryHtml(s) {
 
         ${s.daily.length > 1 ? `
             <h3>By day</h3>
-            ${s.daily.map(d => `<p>${esc(d.date)}<span>${d.orders} orders · ${M(d.sales)}</span></p>`).join('')}` : ''}`;
+            ${s.daily.map(d => `<p>${esc(d.date)}<span>${d.orders} ${d.orders === 1 ? 'transaction' : 'transactions'} · ${M(d.sales)}</span></p>`).join('')}` : ''}`;
 }
 
 

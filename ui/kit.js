@@ -7,12 +7,12 @@ export const $ = s => document.querySelector(s);
 
 hooks.slow = () => {
     const b = $('#busy');
-    b.textContent = 'Loading';
-    b.hidden = false;
+    if (b) b.hidden = false;
 };
 
 hooks.done = () => {
-    $('#busy').hidden = true;
+    const b = $('#busy');
+    if (b) b.hidden = true;
 };
 
 const registry = { click: {}, input: {}, change: {}, submit: {} };
@@ -66,6 +66,7 @@ export function dlg(title, fields = [], o = {}) {
                                 name="f${i}"
                                 type="${f.type || 'text'}"
                                 ${f.type === 'number' ? 'step="any" inputmode="decimal"' : ''}
+                                ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''}
                                 value="${esc(f.value ?? '')}"
                                 ${f.req ? 'required' : ''}
                                 ${f.inputmode ? `inputmode="${esc(f.inputmode)}"` : ''}
